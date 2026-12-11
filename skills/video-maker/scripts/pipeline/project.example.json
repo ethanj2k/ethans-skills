@@ -1,0 +1,25 @@
+{
+  "_comment": "Copy to project.json. Relative paths resolve against this folder (<project>/.work/<version>/).",
+  "film": "My Trip 2025",
+  "raw": "/path/to/footage/My Trip 2025",
+  "catalog": "/path/to/footage/My Trip 2025/catalog",
+  "deliver": "/path/to/Films",
+  "project_dir": "../..",
+  "title_font": "fonts/DMSerifDisplay-Italic.ttf",
+  "preset": "medium",
+  "chapters": {
+    "1": {"song": "1_first_song", "length": 238.60, "fade": 3.0},
+    "2": {"song": "2_second_song", "length": 233.70, "fade": 2.5}
+  },
+  "fix": [
+    ["\\bJon\\b", "John"]
+  ],
+  "sub_fix": [
+    ["garbled fragment the transcriber invented", ""]
+  ],
+  "drop": [],
+  "per_shot": {
+    "EXAMPLE_0001.MP4": {"vf_post": ["deflicker=mode=pm:size=15"]}
+  },
+  "no_audio": []
+}
