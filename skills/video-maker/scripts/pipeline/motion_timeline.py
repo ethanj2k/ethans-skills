@@ -1,4 +1,4 @@
-"""Camera-motion timeline for a clip range (master guide §2.4 / §5.2 / §5.3).
+"""Camera-motion timeline for a clip range (checks that moves settle before a cut).
 
 usage: python motion_timeline.py CLIP START END            (prints the timeline + summary)
        python motion_timeline.py CLIP START END --json     (summary only, as JSON)
@@ -7,7 +7,7 @@ CLIP = file name or short id (see strip.py). Decodes a 320 px grey proxy at 10 f
   pan-R/pan-L (camera turning right/left), tilt-U/tilt-D, static (< 3 %/s), plus 'shake' (unsmoothed residual).
 Summary: dir_in (first 0.5 s), dir_out (last 0.5 s), peak speed, settled_from (the time after which the smoothed speed
 stays < 20 % of the range's peak, i.e. the move has landed) and whether the range ends mid-move.
-Rules this supports: out-points after the settle (C1); moving->moving cuts must match direction within 45 deg (C2).
+Rules this supports: out-points come after the settle; moving->moving cuts must match direction within 45 deg.
 """
 import json, math, os, subprocess, sys
 from pathlib import Path

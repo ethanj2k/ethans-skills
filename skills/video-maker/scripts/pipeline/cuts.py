@@ -1,4 +1,4 @@
-"""Merge cuts/ch1..N.json into cuts/film.json on the film clock and validate them (the validation rubric).
+"""Merge cuts/ch1..N.json into cuts/film.json on the film clock and validate them against the cut rules (see the PICK-BRIEF rules).
 
 usage: python cuts.py [--motion]      (--motion re-measures every shot with motion_timeline.py, ~10 min)
 Chapters run back to back, each exactly its song's length (songs play whole). Prints the timing and every rule failure.
@@ -72,7 +72,7 @@ def main():
                 issues.append(tag + ": slow motion on %s fps" % fps)
         if sp != 1.0 and s.get("audio") != "none":
             issues.append(tag + ": slow motion must be silent")
-        for (b0, b1) in used.get(c, []):                       # C5: no source reused
+        for (b0, b1) in used.get(c, []):                       # no source moment reused
             if a < b1 - 0.05 and o > b0 + 0.05:
                 issues.append(tag + ": overlaps an earlier use of the same clip (%.1f-%.1f)" % (b0, b1))
         used.setdefault(c, []).append((a, o))
@@ -85,7 +85,7 @@ def main():
         if s["screen_s"] > 8.0 and "hold" not in (s.get("why", "") + s.get("role", "")).lower() and s.get("audio") != "dialogue":
             issues.append(tag + ": %.1f s > 8 s without a 'hold' reason (warning)" % s["screen_s"])
         prev = s
-    # C1/C2 from the pickers' motion summaries (or re-measured)
+    # settled ends and matching move directions, from the pickers' motion summaries (or re-measured)
     if "--motion" in sys.argv:
         from motion_timeline import analyse
         for s in shots:
@@ -98,8 +98,8 @@ def main():
             da, db = ma.get("dir_out"), mb.get("dir_in")
             ok = da in ANGLE and db in ANGLE and min(abs(ANGLE[da] - ANGLE[db]), 360 - abs(ANGLE[da] - ANGLE[db])) <= 45
             if not ok:
-                issues.append("cut %d->%d: shot %d ends mid-move (%s) into %s (C1/C2)" % (a_["shot"], b_["shot"], a_["shot"], da, db))
-    # C8: cuts on beats/bars
+                issues.append("cut %d->%d: shot %d ends mid-move (%s) into %s (mid-move cut)" % (a_["shot"], b_["shot"], a_["shot"], da, db))
+    # share of cuts on beats/bars
     on_beat = on_bar = n = 0
     for s in shots[1:]:
         ch = s["ch"]
@@ -119,7 +119,7 @@ def main():
                "shots": shots}, open(WORK / "cuts" / "film.json", "w", encoding="utf-8"), indent=1)
     print("total %.2f s (%d:%05.2f), %d shots, dialogue %.0f s, slow-mo shots %s" % (total, total // 60, total % 60, len(shots), talk, slow))
     if n:
-        print("cuts within 0.1 s: of a beat %.0f%%, of a bar %.0f%% (C8 wants >= 70%% on beats)" % (100 * on_beat / n, 100 * on_bar / n))
+        print("cuts within 0.1 s: of a beat %.0f%%, of a bar %.0f%% (aim for >= 70%% on beats)" % (100 * on_beat / n, 100 * on_bar / n))
     print("titles:", titles)
     print("ISSUES (%d):" % len(issues) if issues else "checks OK", *issues, sep="\n  ")
 
