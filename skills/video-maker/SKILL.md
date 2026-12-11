@@ -1,16 +1,18 @@
 ---
 name: video-maker
-description: Make edited films from raw camera and phone footage (family, travel and event films, highlight reels, full edits, chapters) with FFmpeg, Python and shot-picking subagents, rendering straight to 4K, with the Tesseract CLI as an optional fallback. Covers planning with the user, music analysis, shot picking, cut validation, sound and subtitles, render, verification, delivery and the pitfalls hit in practice. Use when starting, building, reviewing, delivering or cleaning up a video project from footage.
+description: Make edited films from raw camera and phone footage (family, travel and event films, highlight reels, full edits, chapters) with FFmpeg, Python and shot-picking subagents, rendering straight to 4K, with the Tesseract CLI as an optional fallback. Covers planning with the user, music analysis, shot picking, cut validation, sound and subtitles, render, verification, delivery and the pitfalls hit in practice. Footage must be catalogued with the footage-catalog skill first. Use when starting, building, reviewing, delivering or cleaning up a video project from footage.
 ---
 
 # Video maker
+
+> **Catalog the footage first.** This skill works from a catalog, not raw footage: shot picking, cut checks, sound and subtitles all read the catalog's inventory, contact sheets and transcripts. Before planning anything, check that the footage folder has a catalog made by the `footage-catalog` skill (`inventory.csv` plus `transcripts/`). If it doesn't, or it's missing clips, run `footage-catalog` on it and wait for it to finish before going on.
 
 ## Requirements
 
 - **FFmpeg and ffprobe** on `PATH`, version 6 or newer (8+ for the `-/filter_complex <file>` syntax the audio premix uses). It needs a full build with libx264, zscale (libzimg, for HDR tone-mapping), libvidstab (`stab`) and the `ebur128`/`loudnorm` filters. The gyan.dev "full" build (Windows), Homebrew `ffmpeg` (macOS) and most Linux distro packages include them.
 - **Python 3.10+** with `numpy`, `Pillow` and `opencv-python-headless` (motion and jolt checks), plus `librosa` (music analysis). `psutil` is optional and gives more reliable RAM and process checks:
   `pip install numpy pillow opencv-python-headless librosa psutil`
-- **A footage catalog** for the footage, made by the `footage-catalog` skill in this repo. The pipeline reads its `inventory.csv` (`name, dur, fps, width, height, …`) and `transcripts/<clip stem>.json` (`{"segments": [{"start", "end", "text", "words": [{"t", "w"}]}]}`), and the pickers read its markdown pages and contact sheets.
+- **A footage catalog** for the footage (required, made first), made by the `footage-catalog` skill in this repo. The pipeline reads its `inventory.csv` (`name, dur, fps, width, height, …`) and `transcripts/<clip stem>.json` (`{"segments": [{"start", "end", "text", "words": [{"t", "w"}]}]}`), and the pickers read its markdown pages and contact sheets.
 - **An agent that can run subagents** (one shot picker per chapter) and launch long jobs detached.
 - **Tesseract CLI** (`tsrct`, https://github.com/mirage-hq/Tesseract), *optional*. It's only needed for the `fvm.py`/`make_film.py` fallback build. The main path renders straight to 4K with FFmpeg (`render4k.py`). The scripts find `tsrct` on `PATH`, or use `TSRCT=/full/path/to/tsrct`.
 - A title font (default DM Serif Display Italic, free from Google Fonts) in `fonts/` beside the pipeline scripts.
@@ -36,7 +38,7 @@ All locations are per project. Ask the user where things are, and record the ans
 - **The proven pipeline** is a template in `scripts/pipeline/` (see its README): `music_analyze.py`, `strip.py`, `motion_timeline.py`, `jolts.py`/`jolts_all.py`, `PICK-BRIEF.template.md`, `cuts.py`, `build_audio.py`, `render4k.py`, `deliver4k.py`, plus the `project.py`, `lowprio.py`, `fvm.py` and `make_film.py` libraries. Copy it into `.work/<version>/`, then copy `project.example.json` to `project.json` and fill it in. `scripts/sync.py` (audio sync between recordings) and `scripts/motion_scan.py` (camera resets in an export) are extra tools that use the same `project.json`.
 
 ## Workflow
-1. **Catalog once:** if the footage has no catalog yet, run the `footage-catalog` skill on it first. Read its index and section pages before planning.
+1. **Catalog first (required):** every later step reads the catalog. If the footage has no catalog yet, or new clips have been added since, run the `footage-catalog` skill on it and wait until it has finished, including transcripts and notes. Don't plan, brief pickers or set `raw`/`catalog` in `project.json` until it's done. Then read its `README.md` and day pages before planning.
 2. **Plan with the user before building.** Ask about and record:
    - length (or "doesn't matter") and the feeling;
    - music: song files, whether songs play whole, private or online;
