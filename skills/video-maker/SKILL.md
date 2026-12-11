@@ -15,12 +15,17 @@ description: Make edited films from raw camera and phone footage (family, travel
 - **A footage catalog** for the footage (required, made first), made by the `footage-catalog` skill in this repo. The pipeline reads its `inventory.csv` (`name, dur, fps, width, height, …`) and `transcripts/<clip stem>.json` (`{"segments": [{"start", "end", "text", "words": [{"t", "w"}]}]}`), and the pickers read its markdown pages and contact sheets.
 - **An agent that can run subagents** (one shot picker per chapter) and launch long jobs detached.
 - **Tesseract CLI** (`tsrct`, https://github.com/mirage-hq/Tesseract), *optional*. It's only needed for the `fvm.py`/`make_film.py` fallback build. The main path renders straight to 4K with FFmpeg (`render4k.py`). The scripts find `tsrct` on `PATH`, or use `TSRCT=/full/path/to/tsrct`.
-- A title font (default DM Serif Display Italic, free from Google Fonts) in `fonts/` beside the pipeline scripts.
+- Title fonts (free from Google Fonts, under the SIL Open Font License; not bundled): **DM Serif Display Italic** as `fonts/DMSerifDisplay-Italic.ttf` beside the pipeline scripts, used by `render4k.py` (or set `title_font` in `project.json` to any .ttf). The Tesseract fallback also uses **Poppins Medium**; put both .ttf files in `fonts/`.
 - Works on Windows, macOS and Linux. Tips that apply to one OS are marked as such.
 
 ## Editing craft
 
-This skill covers **tools, workflow and gotchas**, plus the core craft rules below. If the user keeps their own editing guides or house rules (a style guide, feedback from earlier films), read them before planning or briefing pickers: **their rules win** over this skill. The rules the pickers must follow are written out in full in `scripts/pipeline/PICK-BRIEF.template.md`. The essentials:
+This skill covers **tools, workflow and gotchas**, plus the core craft rules below. The full editing guides ship with the skill in `guides/` (start at `guides/README.md`):
+- `guides/MASTER-GUIDE-for-editing-agents.md`: the rules, plus a validation rubric (§12). Read §1–§6 before planning or briefing pickers.
+- `guides/HOUSE-RULES-family-films.md`: defaults learnt from feedback on real family films. These win over the master guide.
+- Genre depth, each with a README: `guides/01-travel/`, `02-family-home/`, `03-wedding/`, `04-pro-techniques/`, `05-tiktok-travel/`, `06-ai-assisted-editing/`.
+
+If the user has their own preferences or house rules, those win over everything here. The rules the pickers must follow are written out in full in `scripts/pipeline/PICK-BRIEF.template.md`. The essentials:
 
 - **Sequences, not single clips:** 3–8 shots per moment (wide → medium → close → detail), and consecutive shots of the same subject change size or angle.
 - **Moves finish and settle** before the cut. Two moving shots back to back must move the same way, otherwise put a static shot between them. **No jolts inside a shot.**
@@ -46,14 +51,14 @@ All locations are per project. Ask the user where things are, and record the ans
    - photos (yes/no), titles, delivery (4K only?);
    - anything to include or leave out.
 
-   Late answers cause rebuilds. Write `PLAN.md`, and a memory entry if your agent has memory.
+   Late answers cause rebuilds. Write `PLAN.md` (and a memory entry, if your agent has persistent memory).
 3. **Music analysis:** `music_analyze.py` → `checks/music.json`. Chapter lengths = the songs' real ends (`music_end_s`). Put them in `project.json` `chapters`.
 4. **Shot picking with one subagent per chapter**, briefed with `PICK-BRIEF.md` (filled in from the template). The brief points at this skill and gives each chapter's length, clips, names and output format. Agents use `strip.py` (0.5 s scans, 0.2 s over every used range), `motion_timeline.py` (the ends) and `jolts.py` (the middle: must be CLEAN) on every shot, and write `cuts/chN.json` + `.md`. They finish with `jolts_all.py cuts/chN.json` → `all clean`. Answer their questions fast: they often hit footage shortfalls (decide: end a song early at a section boundary, never pad).
 5. **Merge + validate:** `cuts.py`, then `jolts_all.py` on every cut file (including reused or older cut lists). Read every flag. Accept a flag only with a reason checked on a strip.
 6. **Sound + subtitles:** `build_audio.py`. Check the `.srt` text for mishearings and fix them (names, place names, garbled fragments). Recurring fixes go in `project.json` `fix`/`sub_fix`.
 7. **Render:** `render4k.py`, launched detached. The render needs only the sound stem at its final mux, so the audio build can run alongside it.
 8. **Verify + deliver:** `deliver4k.py` (stream durations, frame count, loudness, flash/black scan, cut-pair sheets) and `jolts.py --film FILM.mp4 cuts/film.json` (no jolts inside shots). Read the sheets, then run `deliver4k.py --copy-only` to copy to the delivery folder with SHA-256. Tell the user the paths.
-9. **Clean up:** scratch segments, any temporary local copy of the footage, leftover watcher processes. Record the delivery in `notes.md` (and memory).
+9. **Clean up:** scratch segments, any temporary local copy of the footage, leftover watcher processes. Record the delivery in `notes.md` (and memory, if your agent has it).
 
 ## Gotchas (all hit in practice)
 ### Rendering
@@ -109,5 +114,5 @@ All locations are per project. Ask the user where things are, and record the ans
 
 ## Being a good guest
 - Background jobs: low priority, capped threads, resumable, logs to files. Report pauses and failures, and answer the user's "status/ETA" questions with real numbers (frames done, fps, finish time).
-- Record decisions, checks and fixes in `.work/notes.md` and `RESUME.md`. Update memory when something is delivered or the user gives a new rule.
+- Record decisions, checks and fixes in `.work/notes.md` and `RESUME.md`. If your agent has persistent memory, update it when something is delivered or the user gives a new rule.
 - Previews: give file paths (spaces and brackets break inline embeds).

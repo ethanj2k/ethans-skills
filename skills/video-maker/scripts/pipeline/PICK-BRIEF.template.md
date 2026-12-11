@@ -4,7 +4,8 @@
      (tighten them if the user has given you stricter house rules). Delete these comments. -->
 
 The user approved the plan. You pick the shots for ONE chapter and write a cut list. Read this whole brief first, then:
-- the video-maker skill's SKILL.md (craft rules, tools and pitfalls), and the user's own editing guides / house rules if the plan names any (they win over this brief),
+- the video-maker skill's SKILL.md (craft rules, tools and pitfalls),
+- the skill's `guides/MASTER-GUIDE-for-editing-agents.md` (§3–§6 especially: structure, sequences, cut points, pacing) and `guides/HOUSE-RULES-family-films.md` (they win over the master guide; any preferences the user gave in the plan win over both),
 - your chapter's section of the footage catalog in `{{CATALOG}}` ({{CATALOG_SECTIONS}}; transcripts with word timings in `transcripts/<clip>.json`; contact sheets beside each clip's frames).
 
 ## What the user wants from this film

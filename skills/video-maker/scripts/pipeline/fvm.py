@@ -87,6 +87,18 @@ def db2lin(db):
     return 10 ** (db / 20)
 
 
+def true_peak(path):
+    """True peak in dBTP from ffmpeg's ebur128 filter (None if it can't be measured)."""
+    out = subprocess.run(["ffmpeg", "-nostdin", "-i", str(path), "-vn", "-af", "ebur128=peak=true", "-f", "null", "-"],
+                         capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
+    tail = out[out.rfind("True peak:"):] if "True peak:" in out else ""
+    for line in tail.splitlines():
+        if line.strip().startswith("Peak:"):
+            v = line.split()[1]
+            return None if v in ("-inf", "nan") else float(v)
+    return None
+
+
 def lufs(path, a=None, b=None):
     args = []
     if a is not None:
@@ -594,11 +606,7 @@ def review(cut, starts, total, proj, mp4):
         rep["probe"] = sh(["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=codec_type,width,height",
                            "-of", "compact", str(mp4)]).strip().splitlines()
         rep["lufs"] = lufs(mp4)
-        try:
-            m = json.loads(sh(["python", str(WORK / "tools" / "tesseract_sound.py"), "measure", str(mp4)]))
-            rep["true_peak_dbtp"] = m.get("true_peak_dbtp")
-        except Exception as e:
-            rep["true_peak_dbtp"] = "n/a (%s)" % str(e)[:60]
+        rep["true_peak_dbtp"] = true_peak(mp4)
     ts = []
     for (t0, d) in starts:
         ts += [ms(t0 + min(0.25, d / 4)), ms(t0 + d / 2)]
